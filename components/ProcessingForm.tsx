@@ -6,6 +6,7 @@ import type { Category } from '@/lib/types/category';
 import type { Device } from '@/lib/types/device';
 import type { DisplayProfile } from '@/lib/types/display';
 import { 
+  DITHERING_OPTIONS,
   FIT_MODE_OPTIONS,
   type DitheringAlgorithm,
   type FitMode,
@@ -45,6 +46,7 @@ export default function ProcessingForm({
 }: ProcessingFormProps) {
   const [categoryId, setCategoryId] = useState('');
   const [selectedDevices, setSelectedDevices] = useState<string[]>([]);
+  const [dithering, setDithering] = useState<DitheringAlgorithm>('floyd-steinberg');
   const [fitMode, setFitMode] = useState<FitMode>('smart');
   const [backgroundColor, setBackgroundColor] = useState('#FFFFFF');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -53,6 +55,7 @@ export default function ProcessingForm({
   useEffect(() => {
     if (resetTrigger > 0) {
       setSelectedDevices([]);
+      setDithering('floyd-steinberg');
       setFitMode('smart');
       setBackgroundColor('#FFFFFF');
       setShowAdvanced(false);
@@ -93,7 +96,7 @@ export default function ProcessingForm({
     onSubmit({
       categoryId,
       deviceIds: selectedDevices,
-      dithering: 'floyd-steinberg',
+      dithering,
       fitMode,
       backgroundColor,
     });
@@ -199,6 +202,40 @@ export default function ProcessingForm({
         
         {showAdvanced && (
           <div className="mt-3 p-4 rounded-xl bg-black/20 border border-white/10 space-y-4">
+            {/* Dithering Algorithm */}
+            <fieldset>
+              <legend className="text-sm font-medium text-white mb-2 block">Dithering Algorithm</legend>
+              <div className="space-y-2">
+                {DITHERING_OPTIONS.map((option) => {
+                  const isSelected = dithering === option.value;
+                  return (
+                    <label
+                      key={option.value}
+                      className={`flex items-start gap-3 p-2 rounded-lg cursor-pointer transition-all ${
+                        isSelected
+                          ? 'bg-[#a855f7]/20 border border-[#a855f7]/40'
+                          : 'bg-black/10 border border-transparent hover:border-white/10'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="dithering"
+                        value={option.value}
+                        checked={isSelected}
+                        onChange={() => setDithering(option.value)}
+                        disabled={isProcessing}
+                        className="mt-0.5 accent-[#a855f7]"
+                      />
+                      <div>
+                        <p className="font-medium text-white text-sm">{option.label}</p>
+                        <p className="text-xs text-white/40">{option.description}</p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
             {/* Fit Mode */}
             <div>
               <label className="text-sm font-medium text-white mb-2 block">Image Fit Mode</label>

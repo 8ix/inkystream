@@ -214,6 +214,55 @@ describe('ProcessingForm', () => {
     });
   });
 
+  it('should submit the dithering algorithm chosen in Advanced Options', () => {
+    render(
+      <ProcessingForm
+        categories={mockCategories}
+        devices={mockDevices}
+        displays={mockDisplays}
+        onSubmit={mockOnSubmit}
+        isProcessing={false}
+        hasFiles={true}
+      />
+    );
+
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    fireEvent.click(screen.getByRole('button', { name: /advanced options/i }));
+
+    const floydSteinberg = screen.getByRole('radio', { name: /floyd-steinberg/i });
+    expect(floydSteinberg).toBeChecked();
+
+    fireEvent.click(screen.getByRole('radio', { name: /atkinson/i }));
+
+    const form = document.querySelector('form');
+    fireEvent.submit(form!);
+
+    expect(mockOnSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ dithering: 'atkinson' })
+    );
+  });
+
+  it('should offer every supported dithering algorithm', () => {
+    render(
+      <ProcessingForm
+        categories={mockCategories}
+        devices={mockDevices}
+        displays={mockDisplays}
+        onSubmit={mockOnSubmit}
+        isProcessing={false}
+        hasFiles={true}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /advanced options/i }));
+
+    const group = screen.getByRole('group', { name: /dithering algorithm/i });
+    const values = Array.from(group.querySelectorAll('input[type="radio"]')).map(
+      (input) => (input as HTMLInputElement).value
+    );
+    expect(values.sort()).toEqual(['atkinson', 'floyd-steinberg', 'ordered', 'stucki']);
+  });
+
   it('should not submit without category', () => {
     // Pass no categories so auto-select never fires; categoryId stays ''
     render(

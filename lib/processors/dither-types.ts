@@ -11,6 +11,29 @@ export const DITHERING_ALGORITHMS = [
 
 export type DitheringAlgorithm = (typeof DITHERING_ALGORITHMS)[number];
 
+export const DITHERING_OPTIONS: { value: DitheringAlgorithm; label: string; description: string }[] = [
+  {
+    value: 'floyd-steinberg',
+    label: 'Floyd-Steinberg',
+    description: 'Smooth gradients with fine detail. Works well for most photos',
+  },
+  {
+    value: 'atkinson',
+    label: 'Atkinson',
+    description: 'Crisper, higher contrast look. Can lose detail in very dark or light areas',
+  },
+  {
+    value: 'stucki',
+    label: 'Stucki',
+    description: 'Spreads tones over a wider area for a softer, less grainy finish',
+  },
+  {
+    value: 'ordered',
+    label: 'Ordered (Bayer)',
+    description: 'Regular crosshatch pattern. Suits graphics and illustrations more than photos',
+  },
+];
+
 /**
  * Image fit modes for how the source image fits the target frame
  */
