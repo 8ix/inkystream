@@ -49,7 +49,7 @@ Go to the Devices tab and create a new device. Give it a name, select the displa
 
 **2. Upload photos**
 
-Go to the Upload tab. Drag and drop photos or browse to select them. Assign each upload to a category, choose a dithering algorithm (Floyd-Steinberg works well for most images), and select which devices to process for. InkyStream handles the rest — resizing, dithering, and saving a processed variant for each device.
+Go to the Upload tab. Drag and drop photos or browse to select them. Assign each upload to a category and select which devices to process for. Floyd-Steinberg dithering is used by default and works well for most images; to try Atkinson, Stucki or ordered dithering instead, open Advanced Options, where you can also change how the image fits the frame. InkyStream handles the rest: resizing, dithering, and saving a processed variant for each device.
 
 <p align="center">
   <a href="docs/ui-upload.png"><img src="docs/ui-upload.png" alt="The InkyStream upload screen" width="500"></a><br>
@@ -58,11 +58,11 @@ Go to the Upload tab. Drag and drop photos or browse to select them. Assign each
 
 **3. Browse the gallery**
 
-The gallery shows all processed images organised by category. Each image displays a thumbnail of the dithered result. Images can be deleted or reprocessed for different devices from here.
+The gallery shows all processed images organised by category. Thumbnails show the original photo; open an image to view or download the dithered version for each device. Images can be deleted from here, or reprocessed to regenerate their existing device versions with Floyd-Steinberg dithering. To get a version of an existing photo for a newly added device, upload it again and select that device.
 
 <p align="center">
   <a href="docs/ui-gallery.png"><img src="docs/ui-gallery.png" alt="The InkyStream image gallery" width="500"></a><br>
-  <em>The image gallery, showing processed variants organised by category.</em>
+  <em>The image gallery, showing processed images organised by category.</em>
 </p>
 
 **4. Flash the code to the frame**
