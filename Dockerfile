@@ -1,7 +1,7 @@
 # Multi-stage build for Raspberry Pi (arm64/armv7) and generic Linux
 # Using Alpine to avoid CVE-2023-45853 (zlib vulnerability in Debian)
 # Stage 1: Builder
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 # Cache bust arg - change value to force full rebuild
 ARG CACHE_BUST=1
@@ -25,7 +25,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Runner
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0

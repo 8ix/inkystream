@@ -12,6 +12,7 @@ jest.mock('@/lib/utils/auth', () => ({
   extractApiKey: jest.fn(() => null),
 }));
 
+import { NextRequest } from 'next/server';
 import { GET } from '@/app/api/categories/route';
 
 // Mock the categories utilities
@@ -39,7 +40,7 @@ describe('GET /api/categories', () => {
 
     (getCategoriesWithCounts as jest.Mock).mockResolvedValue(mockCategories);
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/categories'));
     const data = await response.json();
 
     expect(response.status).toBe(200);
@@ -60,7 +61,7 @@ describe('GET /api/categories', () => {
 
     (getCategoriesWithCounts as jest.Mock).mockResolvedValue(mockCategories);
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/categories'));
     const data = await response.json();
 
     expect(data.data.categories[0]).toHaveProperty('imageCount');
@@ -70,7 +71,7 @@ describe('GET /api/categories', () => {
   it('should return empty array when no categories', async () => {
     (getCategoriesWithCounts as jest.Mock).mockResolvedValue([]);
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/categories'));
     const data = await response.json();
 
     expect(data.success).toBe(true);
@@ -80,7 +81,7 @@ describe('GET /api/categories', () => {
   it('should handle errors gracefully', async () => {
     (getCategoriesWithCounts as jest.Mock).mockRejectedValue(new Error('Database error'));
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/categories'));
     const data = await response.json();
 
     expect(response.status).toBe(500);

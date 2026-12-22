@@ -12,6 +12,7 @@ jest.mock('@/lib/utils/auth', () => ({
   extractApiKey: jest.fn(() => null),
 }));
 
+import { NextRequest } from 'next/server';
 import { GET } from '@/app/api/displays/route';
 
 // Mock the display utilities
@@ -42,7 +43,7 @@ describe('GET /api/displays', () => {
 
     (getDisplayProfiles as jest.Mock).mockResolvedValue(mockDisplays);
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/displays'));
     const data = await response.json();
 
     expect(response.status).toBe(200);
@@ -67,7 +68,7 @@ describe('GET /api/displays', () => {
 
     (getDisplayProfiles as jest.Mock).mockResolvedValue(mockDisplays);
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/displays'));
     const data = await response.json();
 
     expect(data.data.displays[0].width).toBe(800);
@@ -90,7 +91,7 @@ describe('GET /api/displays', () => {
 
     (getDisplayProfiles as jest.Mock).mockResolvedValue(mockDisplays);
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/displays'));
     const data = await response.json();
 
     expect(data.data.displays[0].palette).toHaveLength(3);
@@ -100,7 +101,7 @@ describe('GET /api/displays', () => {
   it('should return empty array when no displays', async () => {
     (getDisplayProfiles as jest.Mock).mockResolvedValue([]);
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/displays'));
     const data = await response.json();
 
     expect(data.success).toBe(true);
@@ -110,7 +111,7 @@ describe('GET /api/displays', () => {
   it('should handle errors gracefully', async () => {
     (getDisplayProfiles as jest.Mock).mockRejectedValue(new Error('Config error'));
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/displays'));
     const data = await response.json();
 
     expect(response.status).toBe(500);

@@ -9,7 +9,7 @@
 import sharp from 'sharp';
 import { promises as fs } from 'fs';
 import path from 'path';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { NextRequest } from 'next/server';
 import type { ImageMetadata, ImageVariant } from '@/lib/types/image';
 import { processWithDithering, type DitheringAlgorithm, type RGB, type FitMode } from '@/lib/processors/dither';
@@ -131,7 +131,7 @@ export async function processUploadedImage(
   fitMode: FitMode = 'smart',
   backgroundColor: string = '#FFFFFF'
 ): Promise<ImageMetadata> {
-  const imageId = uuidv4();
+  const imageId = randomUUID();
   const imageDir = resolveImagesPath(categoryId, imageId);
 
   // Ensure image directory exists
