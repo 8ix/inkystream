@@ -5,6 +5,7 @@ import { getAllImages, getCategoryImages, getImageUrlForDevice } from '@/lib/uti
 import { getDevice, touchDeviceLastSeen } from '@/lib/utils/devices';
 import { categoryExists } from '@/lib/utils/categories';
 import { requireApiKey } from '@/lib/utils/auth';
+import { isSafePathSegment } from '@/lib/utils/safe-path';
 import { STATE_DIR } from '@/lib/utils/paths';
 
 interface RouteParams {
@@ -16,13 +17,15 @@ interface RouteParams {
 // State file for shuffled image queues per device
 const SHUFFLE_STATE_FILE = path.join(STATE_DIR, '.device-shuffle-state.json');
 
-interface ShuffleState {
-  [deviceKey: string]: {
-    queue: string[];  // Array of image IDs in shuffled order
-    position: number; // Current position in the queue
-    imageCount: number; // Total images when queue was created (to detect changes)
-  };
+interface ShuffleEntry {
+  queue: string[];  // Array of image IDs in shuffled order
+  position: number; // Current position in the queue
+  imageCount: number; // Total images when queue was created (to detect changes)
 }
+
+// A Map is used rather than a plain object so that a request-supplied key
+// (such as "__proto__") can never touch the object prototype.
+type ShuffleState = Map<string, ShuffleEntry>;
 
 /**
  * Fisher-Yates shuffle algorithm for truly random ordering
@@ -39,14 +42,14 @@ function shuffleArray<T>(array: T[]): T[] {
 async function getShuffleState(): Promise<ShuffleState> {
   try {
     const content = await fs.readFile(SHUFFLE_STATE_FILE, 'utf-8');
-    return JSON.parse(content);
+    return new Map(Object.entries(JSON.parse(content) as Record<string, ShuffleEntry>));
   } catch {
-    return {};
+    return new Map();
   }
 }
 
 async function saveShuffleState(state: ShuffleState): Promise<void> {
-  await fs.writeFile(SHUFFLE_STATE_FILE, JSON.stringify(state, null, 2));
+  await fs.writeFile(SHUFFLE_STATE_FILE, JSON.stringify(Object.fromEntries(state), null, 2));
 }
 
 /**
@@ -70,6 +73,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const { deviceId } = await params;
     const { searchParams } = new URL(request.url);
     const queryCategory = searchParams.get('category');
+
+    // Reject IDs that could be used to escape the images directory
+    if (!isSafePathSegment(deviceId) || (queryCategory !== null && queryCategory !== '' && !isSafePathSegment(queryCategory))) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid device or category ID' },
+        { status: 400 }
+      );
+    }
 
     // Validate device exists
     const device = await getDevice(deviceId);
@@ -120,23 +131,25 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Load shuffle state
     const state = await getShuffleState();
     const stateKey = effectiveCategoryId ? `${deviceId}:${effectiveCategoryId}` : deviceId;
-    let deviceState = state[stateKey];
+    const savedState = state.get(stateKey);
 
     // Check if we need to create or refresh the shuffle queue
-    const needsReshuffle = !deviceState || 
-      deviceState.position >= deviceState.queue.length ||
-      deviceState.imageCount !== currentImageIds.length ||
+    let deviceState: ShuffleEntry;
+    if (
+      !savedState ||
+      savedState.position >= savedState.queue.length ||
+      savedState.imageCount !== currentImageIds.length ||
       // Check if images have changed (new images added or removed)
-      !deviceState.queue.every(id => currentImageIds.includes(id));
-
-    if (needsReshuffle) {
+      !savedState.queue.every(id => currentImageIds.includes(id))
+    ) {
       // Create a new shuffled queue
-      const shuffledIds = shuffleArray(currentImageIds);
       deviceState = {
-        queue: shuffledIds,
+        queue: shuffleArray(currentImageIds),
         position: 0,
         imageCount: currentImageIds.length,
       };
+    } else {
+      deviceState = savedState;
     }
 
     // Get the next image ID from the shuffled queue
@@ -153,7 +166,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       };
       const fallbackImage = validImages.find(img => img.id === shuffledIds[0])!;
       
-      state[stateKey] = { ...deviceState, position: 1 };
+      state.set(stateKey, { ...deviceState, position: 1 });
       await saveShuffleState(state);
       await touchDeviceLastSeen(deviceId);
 
@@ -172,10 +185,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     // Increment position for next call
-    state[stateKey] = {
+    state.set(stateKey, {
       ...deviceState,
       position: deviceState.position + 1,
-    };
+    });
     await saveShuffleState(state);
 
     // Record last seen

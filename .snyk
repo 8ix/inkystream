@@ -1,0 +1,15 @@
+# Snyk (https://snyk.io) policy file
+#
+# Snyk Code only supports ignoring by file or folder from this file, not by
+# individual issue. The entries below stop Snyk Code analysing test files.
+#
+# Why: the "Hardcoded Non-Cryptographic Secret" and "Use of Hardcoded
+# Passwords" findings in __tests__ are made up sample values (for example
+# 'myapikey') passed to the frame code generator to check its output.
+# They are not real credentials and nothing is at risk.
+version: v1.25.0
+exclude:
+  global:
+    - __tests__/**
+    - "**/*.test.ts"
+    - "**/*.test.tsx"

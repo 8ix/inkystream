@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { deleteImage, getImage } from '@/lib/utils/image';
+import { isSafePathSegment } from '@/lib/utils/safe-path';
 
 interface RouteParams {
   params: Promise<{
@@ -14,6 +15,13 @@ interface RouteParams {
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const { categoryId, imageId } = await params;
+
+    if (!isSafePathSegment(categoryId) || !isSafePathSegment(imageId)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid category or image ID' },
+        { status: 400 }
+      );
+    }
 
     const image = await getImage(categoryId, imageId);
 
@@ -46,6 +54,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const { categoryId, imageId } = await params;
+
+    if (!isSafePathSegment(categoryId) || !isSafePathSegment(imageId)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid category or image ID' },
+        { status: 400 }
+      );
+    }
 
     // Check image exists
     const image = await getImage(categoryId, imageId);

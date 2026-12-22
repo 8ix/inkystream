@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { processUploadedImage } from '@/lib/utils/image';
 import { categoryExists } from '@/lib/utils/categories';
 import { getDevice } from '@/lib/utils/devices';
+import { isSafePathSegment } from '@/lib/utils/safe-path';
 import type { DitheringAlgorithm } from '@/lib/processors/dither';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
@@ -36,6 +37,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!isSafePathSegment(categoryId)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid category ID' },
+        { status: 400 }
+      );
+    }
+
     // Check category exists
     const catExists = await categoryExists(categoryId);
     if (!catExists) {
@@ -49,6 +57,13 @@ export async function POST(request: NextRequest) {
     try {
       deviceIds = JSON.parse(deviceIdsJson);
     } catch {
+      return NextResponse.json(
+        { success: false, error: 'Invalid device IDs format' },
+        { status: 400 }
+      );
+    }
+
+    if (!Array.isArray(deviceIds) || !deviceIds.every(isSafePathSegment)) {
       return NextResponse.json(
         { success: false, error: 'Invalid device IDs format' },
         { status: 400 }

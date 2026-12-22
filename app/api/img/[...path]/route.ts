@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readImageFile, imageFileExists } from '@/lib/utils/image';
 import { requireApiKey } from '@/lib/utils/auth';
+import { isSafePathSegment } from '@/lib/utils/safe-path';
 
 interface RouteParams {
   params: Promise<{
@@ -30,8 +31,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const pathSegments = (await params).path;
     
-    // We expect at least 3 segments: categoryId, imageId, filename
-    if (pathSegments.length < 3) {
+    // We expect exactly 3 segments: categoryId, imageId, filename.
+    // Each must be a plain name so the path cannot leave the images directory.
+    if (pathSegments.length !== 3 || !pathSegments.every(isSafePathSegment)) {
       return NextResponse.json(
         { success: false, error: 'Invalid image path' },
         { status: 400 }
@@ -40,15 +42,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     const categoryId = pathSegments[0];
     const imageId = pathSegments[1];
-    const filename = pathSegments.slice(2).join('/'); // Handle any nested paths
-
-    // Validate filename to prevent directory traversal
-    if (filename.includes('..') || filename.startsWith('/')) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid filename' },
-        { status: 400 }
-      );
-    }
+    const filename = pathSegments[2];
 
     // Check if file exists
     const exists = await imageFileExists(categoryId, imageId, filename);

@@ -17,6 +17,7 @@ import { getDisplayProfile, hexToRgb } from '@/lib/displays/profiles';
 import { getDevice } from '@/lib/utils/devices';
 import { extractApiKey } from '@/lib/utils/auth';
 import { IMAGES_DIR } from '@/lib/utils/paths';
+import { resolveImagesPath } from '@/lib/utils/safe-path';
 
 const THUMBNAIL_SIZE = 200;
 
@@ -39,7 +40,7 @@ export function getImagePath(
   imageId: string,
   filename: string
 ): string {
-  return path.join(IMAGES_DIR, categoryId, imageId, filename);
+  return resolveImagesPath(categoryId, imageId, filename);
 }
 
 /**
@@ -131,7 +132,7 @@ export async function processUploadedImage(
   backgroundColor: string = '#FFFFFF'
 ): Promise<ImageMetadata> {
   const imageId = uuidv4();
-  const imageDir = path.join(IMAGES_DIR, categoryId, imageId);
+  const imageDir = resolveImagesPath(categoryId, imageId);
 
   // Ensure image directory exists
   await ensureDir(imageDir);
@@ -165,7 +166,7 @@ export async function processUploadedImage(
 
     // Store as {deviceId}.jpg (JPEG required for inky frame jpegdec library)
     const outputFilename = `${deviceId}.jpg`;
-    const outputPath = path.join(imageDir, outputFilename);
+    const outputPath = resolveImagesPath(categoryId, imageId, outputFilename);
 
     await processImage(inputBuffer, outputPath, {
       width: display.width,
@@ -212,8 +213,8 @@ export async function processUploadedImage(
  * Check if an image has its original source stored
  */
 export async function hasSourceImage(categoryId: string, imageId: string): Promise<boolean> {
-  const sourcePath = path.join(IMAGES_DIR, categoryId, imageId, 'source.jpg');
   try {
+    const sourcePath = resolveImagesPath(categoryId, imageId, 'source.jpg');
     await fs.access(sourcePath);
     return true;
   } catch {
@@ -225,8 +226,8 @@ export async function hasSourceImage(categoryId: string, imageId: string): Promi
  * Get the source image buffer for re-processing
  */
 export async function getSourceImage(categoryId: string, imageId: string): Promise<Buffer | null> {
-  const sourcePath = path.join(IMAGES_DIR, categoryId, imageId, 'source.jpg');
   try {
+    const sourcePath = resolveImagesPath(categoryId, imageId, 'source.jpg');
     return await fs.readFile(sourcePath);
   } catch {
     return null;
@@ -242,7 +243,7 @@ export async function reprocessImage(
   deviceIds: string[],
   dithering: DitheringAlgorithm = 'floyd-steinberg'
 ): Promise<ImageMetadata | null> {
-  const imageDir = path.join(IMAGES_DIR, categoryId, imageId);
+  const imageDir = resolveImagesPath(categoryId, imageId);
   const sourcePath = path.join(imageDir, 'source.jpg');
   const metadataPath = path.join(imageDir, 'metadata.json');
 
@@ -280,7 +281,7 @@ export async function reprocessImage(
     if (!display) continue;
 
     const outputFilename = `${deviceId}.jpg`;
-    const outputPath = path.join(imageDir, outputFilename);
+    const outputPath = resolveImagesPath(categoryId, imageId, outputFilename);
 
     await processImage(sourceBuffer, outputPath, {
       width: display.width,
@@ -321,17 +322,16 @@ export async function reprocessImage(
 export async function getCategoryImages(
   categoryId: string
 ): Promise<ImageMetadata[]> {
-  const categoryDir = path.join(IMAGES_DIR, categoryId);
-
   try {
+    const categoryDir = resolveImagesPath(categoryId);
     const entries = await fs.readdir(categoryDir, { withFileTypes: true });
     const images: ImageMetadata[] = [];
 
     for (const entry of entries) {
       if (entry.isDirectory()) {
         try {
-          const metadataPath = path.join(
-            categoryDir,
+          const metadataPath = resolveImagesPath(
+            categoryId,
             entry.name,
             'metadata.json'
           );
@@ -401,14 +401,12 @@ export async function getImage(
   categoryId: string,
   imageId: string
 ): Promise<ImageMetadata | null> {
-  const metadataPath = path.join(
-    IMAGES_DIR,
-    categoryId,
-    imageId,
-    'metadata.json'
-  );
-
   try {
+    const metadataPath = resolveImagesPath(
+      categoryId,
+      imageId,
+      'metadata.json'
+    );
     const content = await fs.readFile(metadataPath, 'utf-8');
     return JSON.parse(content);
   } catch {
@@ -423,9 +421,8 @@ export async function deleteImage(
   categoryId: string,
   imageId: string
 ): Promise<boolean> {
-  const imageDir = path.join(IMAGES_DIR, categoryId, imageId);
-
   try {
+    const imageDir = resolveImagesPath(categoryId, imageId);
     await fs.rm(imageDir, { recursive: true, force: true });
     return true;
   } catch {
@@ -490,9 +487,8 @@ export async function readImageFile(
   imageId: string,
   filename: string
 ): Promise<Buffer | null> {
-  const filePath = getImagePath(categoryId, imageId, filename);
-  
   try {
+    const filePath = getImagePath(categoryId, imageId, filename);
     return await fs.readFile(filePath);
   } catch {
     return null;
@@ -507,9 +503,8 @@ export async function imageFileExists(
   imageId: string,
   filename: string
 ): Promise<boolean> {
-  const filePath = getImagePath(categoryId, imageId, filename);
-  
   try {
+    const filePath = getImagePath(categoryId, imageId, filename);
     await fs.access(filePath);
     return true;
   } catch {
