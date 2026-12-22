@@ -5,6 +5,7 @@ import { getAllImages, getCategoryImages, getImageUrlForDevice } from '@/lib/uti
 import { getDevice, touchDeviceLastSeen } from '@/lib/utils/devices';
 import { categoryExists } from '@/lib/utils/categories';
 import { requireApiKey } from '@/lib/utils/auth';
+import { isSafePathSegment } from '@/lib/utils/safe-path';
 import { STATE_DIR } from '@/lib/utils/paths';
 
 interface RouteParams {
@@ -16,23 +17,25 @@ interface RouteParams {
 // State file for tracking recently shown images (to avoid repeats)
 const RECENT_STATE_FILE = path.join(STATE_DIR, '.device-recent-state.json');
 
-interface RecentState {
-  [deviceKey: string]: {
-    recentIds: string[];  // Last N image IDs shown
-  };
+interface RecentEntry {
+  recentIds: string[];  // Last N image IDs shown
 }
+
+// A Map is used rather than a plain object so that a request-supplied key
+// (such as "__proto__") can never touch the object prototype.
+type RecentState = Map<string, RecentEntry>;
 
 async function getRecentState(): Promise<RecentState> {
   try {
     const content = await fs.readFile(RECENT_STATE_FILE, 'utf-8');
-    return JSON.parse(content);
+    return new Map(Object.entries(JSON.parse(content) as Record<string, RecentEntry>));
   } catch {
-    return {};
+    return new Map();
   }
 }
 
 async function saveRecentState(state: RecentState): Promise<void> {
-  await fs.writeFile(RECENT_STATE_FILE, JSON.stringify(state, null, 2));
+  await fs.writeFile(RECENT_STATE_FILE, JSON.stringify(Object.fromEntries(state), null, 2));
 }
 
 /**
@@ -55,6 +58,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const { deviceId } = await params;
     const { searchParams } = new URL(request.url);
     const queryCategory = searchParams.get('category');
+
+    // Reject IDs that could be used to escape the images directory
+    if (!isSafePathSegment(deviceId) || (queryCategory !== null && queryCategory !== '' && !isSafePathSegment(queryCategory))) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid device or category ID' },
+        { status: 400 }
+      );
+    }
 
     // Validate device exists
     const device = await getDevice(deviceId);
@@ -102,7 +113,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Load recent state
     const state = await getRecentState();
     const stateKey = effectiveCategoryId ? `${deviceId}:${effectiveCategoryId}` : deviceId;
-    let deviceState = state[stateKey] || { recentIds: [] };
+    const deviceState = state.get(stateKey) ?? { recentIds: [] };
 
     // Filter out recently shown images (keep track of all but one to ensure variety)
     const maxRecent = Math.max(0, validImages.length - 1);
@@ -123,7 +134,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Add to recent list and save
     deviceState.recentIds = [randomImage.id, ...deviceState.recentIds].slice(0, maxRecent);
-    state[stateKey] = deviceState;
+    state.set(stateKey, deviceState);
     await saveRecentState(state);
 
     // Record last seen

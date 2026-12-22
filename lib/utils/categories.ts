@@ -6,7 +6,8 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import type { Category, CategoriesConfig } from '@/lib/types/category';
-import { CONFIG_DIR, IMAGES_DIR } from '@/lib/utils/paths';
+import { CONFIG_DIR } from '@/lib/utils/paths';
+import { resolveImagesPath } from '@/lib/utils/safe-path';
 
 const CONFIG_PATH = path.join(CONFIG_DIR, 'categories.json');
 
@@ -138,9 +139,8 @@ export async function deleteCategory(id: string): Promise<boolean> {
  * Get the count of images in a category
  */
 export async function getCategoryImageCount(categoryId: string): Promise<number> {
-  const categoryDir = path.join(IMAGES_DIR, categoryId);
-  
   try {
+    const categoryDir = resolveImagesPath(categoryId);
     const entries = await fs.readdir(categoryDir, { withFileTypes: true });
     return entries.filter((entry) => entry.isDirectory()).length;
   } catch {

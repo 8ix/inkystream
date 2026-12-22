@@ -3,6 +3,7 @@ import { getAllImages, getCategoryImages, getImageUrlForDevice } from '@/lib/uti
 import { getDevice, touchDeviceLastSeen } from '@/lib/utils/devices';
 import { categoryExists } from '@/lib/utils/categories';
 import { requireApiKey } from '@/lib/utils/auth';
+import { isSafePathSegment } from '@/lib/utils/safe-path';
 
 interface RouteParams {
   params: Promise<{
@@ -32,6 +33,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const { deviceId } = await params;
     const { searchParams } = new URL(request.url);
     const categoryId = searchParams.get('category');
+
+    // Reject IDs that could be used to escape the images directory
+    if (!isSafePathSegment(deviceId) || (categoryId !== null && categoryId !== '' && !isSafePathSegment(categoryId))) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid device or category ID' },
+        { status: 400 }
+      );
+    }
 
     // Validate device exists
     const device = await getDevice(deviceId);
@@ -131,6 +140,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const body = await request.json();
     const { categoryId, imageId } = body;
 
+    if (!isSafePathSegment(deviceId)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid device ID' },
+        { status: 400 }
+      );
+    }
+
     // Validate device exists
     const device = await getDevice(deviceId);
     if (!device) {
@@ -144,6 +160,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (!categoryId || !imageId) {
       return NextResponse.json(
         { success: false, error: 'categoryId and imageId are required' },
+        { status: 400 }
+      );
+    }
+
+    if (!isSafePathSegment(categoryId) || !isSafePathSegment(imageId)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid categoryId or imageId' },
         { status: 400 }
       );
     }

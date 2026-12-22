@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reprocessImage, hasSourceImage } from '@/lib/utils/image';
 import { getDevices } from '@/lib/utils/devices';
+import { isSafePathSegment } from '@/lib/utils/safe-path';
 import type { DitheringAlgorithm } from '@/lib/processors/dither-types';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,13 @@ interface RouteParams {
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
     const { categoryId, imageId } = await params;
+
+    if (!isSafePathSegment(categoryId) || !isSafePathSegment(imageId)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid category or image ID' },
+        { status: 400 }
+      );
+    }
 
     // Check if source image exists
     const hasSource = await hasSourceImage(categoryId, imageId);
@@ -41,6 +49,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       deviceIds?: string[];
       dithering?: DitheringAlgorithm;
     };
+
+    if (deviceIds !== undefined && (!Array.isArray(deviceIds) || !deviceIds.every(isSafePathSegment))) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid device IDs' },
+        { status: 400 }
+      );
+    }
 
     // If no deviceIds provided, use all configured devices
     let targetDeviceIds = deviceIds;
@@ -91,6 +106,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const { categoryId, imageId } = await params;
+
+    if (!isSafePathSegment(categoryId) || !isSafePathSegment(imageId)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid category or image ID' },
+        { status: 400 }
+      );
+    }
     const hasSource = await hasSourceImage(categoryId, imageId);
 
     return NextResponse.json({
